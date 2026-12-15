@@ -41,9 +41,8 @@ RUN --mount=type=bind,source=.ocs-version,target=.ocs-version \
 
 FROM base AS builder-dependencies
 
+# Optional features intentionally left out: GeoIP, MaxMind, PAM.
 RUN apt-get update && apt-get install -y \
-			autoconf \
-			automake \
 			build-essential \
 			cscope \
 			curl \
@@ -52,19 +51,15 @@ RUN apt-get update && apt-get install -y \
 			libcjose-dev \
 			libcurl4-openssl-dev \
 			libev-dev \
-			# libgeoip-dev \
 			libgnutls28-dev \
 			libhttp-parser-dev \
 			libjansson-dev \
 			libkrb5-dev \
 			liblz4-dev \
-			# libmaxminddb-dev \
 			libnl-3-dev \
 			libnl-route-3-dev \
 			libnss-wrapper \
 			liboath-dev \
-			# libpam-dev \
-			# libpam-wrapper \
 			libpcl1-dev \
 			libprotobuf-c-dev \
 			libradcli-dev \
@@ -73,9 +68,12 @@ RUN apt-get update && apt-get install -y \
 			libsocket-wrapper \
 			libssl-dev \
 			libtalloc-dev \
+			libtasn1-6-dev \
+			libtasn1-bin \
 			libuid-wrapper \
 			libwrap0-dev \
-			m4 \
+			meson \
+			ninja-build \
 			pkg-config \
 			protobuf-c-compiler \
 			ronn \
@@ -89,11 +87,16 @@ FROM builder-dependencies AS builder
 
 COPY --from=builder-sources /usr/src/ocserv/ /usr/src/ocserv/
 
+# OIDC needs GnuTLS >= 3.8.2; the jammy base ships 3.7.x, so with
+# -Doidc-auth=auto it is only enabled when the base provides a newer GnuTLS.
 RUN cd /usr/src/ocserv \
-		&& autoreconf -fvi \
-		&& ./configure --enable-oidc-auth \
-		&& make \
-		&& make install \
+		&& meson setup build \
+			--buildtype=release \
+			--prefix=/usr/local \
+			-Doidc-auth=auto \
+			-Dtests=false \
+		&& ninja -C build \
+		&& ninja -C build install \
 		&& mkdir -p /usr/local/share/ocserv \
 		&& cp /usr/src/ocserv/doc/sample.config /usr/local/share/ocserv/sample.config \
 		&& cd / \
