@@ -1,4 +1,4 @@
-FROM ubuntu:jammy-20261110 AS base
+FROM ubuntu:noble-20261214 AS base
 
 ARG DEBIAN_FRONTEND=noninteractive
 
@@ -6,15 +6,15 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 RUN apt-get update && apt-get install -y \
 			libcjose0 \
-			libcurl4 \
-			libev4 \
+			libcurl4t64 \
+			libev4t64 \
 			libjansson4 \
 			libhttp-parser2.9 \
 			libnl-route-3-200 \
-			liboath0 \
+			liboath0t64 \
 			libprotobuf-c1 \
 			libradcli4 \
-			libreadline8 \
+			libreadline8t64 \
 			libtalloc2 \
 			libwrap0 \
 		&& apt-get clean \
@@ -60,7 +60,6 @@ RUN apt-get update && apt-get install -y \
 			libnl-route-3-dev \
 			libnss-wrapper \
 			liboath-dev \
-			libpcl1-dev \
 			libprotobuf-c-dev \
 			libradcli-dev \
 			libreadline-dev \
@@ -87,13 +86,12 @@ FROM builder-dependencies AS builder
 
 COPY --from=builder-sources /usr/src/ocserv/ /usr/src/ocserv/
 
-# OIDC needs GnuTLS >= 3.8.2; the jammy base ships 3.7.x, so with
-# -Doidc-auth=auto it is only enabled when the base provides a newer GnuTLS.
+# OIDC needs GnuTLS >= 3.8.2, which the noble base provides (3.8.3).
 RUN cd /usr/src/ocserv \
 		&& meson setup build \
 			--buildtype=release \
 			--prefix=/usr/local \
-			-Doidc-auth=auto \
+			-Doidc-auth=enabled \
 			-Dtests=false \
 		&& ninja -C build \
 		&& ninja -C build install \
@@ -157,6 +155,10 @@ WORKDIR /etc/ocserv
 COPY --from=builder /usr/local/ /usr/local/
 
 COPY --from=config /usr/local/share/ocserv/ocserv.conf.envsubst /usr/local/share/ocserv/ocserv.conf.envsubst
+
+# Smoke test: the binary must start in the runtime image and be compiled with
+# OIDC support.
+RUN /usr/local/sbin/ocserv --version 2>&1 | grep -q 'oidc_auth'
 
 CMD ["ocserv", "-c", "/etc/ocserv/ocserv.conf", "-f"]
 
