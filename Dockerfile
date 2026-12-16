@@ -156,9 +156,11 @@ COPY --from=builder /usr/local/ /usr/local/
 
 COPY --from=config /usr/local/share/ocserv/ocserv.conf.envsubst /usr/local/share/ocserv/ocserv.conf.envsubst
 
-# Smoke test: the binary must start in the runtime image and be compiled with
-# OIDC support.
-RUN /usr/local/sbin/ocserv --version 2>&1 | grep -q 'oidc_auth'
+# Smoke test: the installed binaries must start in the runtime image and
+# ocserv must be compiled with OIDC support.
+RUN /usr/local/sbin/ocserv --version 2>&1 | grep -q 'oidc_auth' \
+		&& occtl --version \
+		&& ocpasswd --version
 
 CMD ["ocserv", "-c", "/etc/ocserv/ocserv.conf", "-f"]
 
