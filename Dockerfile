@@ -1,4 +1,4 @@
-FROM ubuntu:noble-20261214 AS base
+FROM ubuntu:noble-20261120.1 AS base
 
 ARG DEBIAN_FRONTEND=noninteractive
 
